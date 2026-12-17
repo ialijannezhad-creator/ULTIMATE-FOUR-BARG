@@ -4,7 +4,9 @@ name: Build Four Barg Ultimate APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches:
+      - main
+      - master
 
 permissions:
   contents: read
@@ -12,22 +14,26 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Extract complete project
         run: |
           unzip -o FOUR_BARG_ULTIMATE_ANDROID_READY.zip -d /tmp/fourbarg
           cp -a /tmp/fourbarg/four_barg_android/. .
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '20'
 
-      - uses: actions/setup-java@v4
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Install dependencies
         run: npm install
@@ -41,14 +47,16 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Generate icons
+      - name: Generate Android icons
         run: npx capacitor-assets generate --android
 
-      - name: Build APK
+      - name: Build Debug APK
         working-directory: android
         run: ./gradlew assembleDebug
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
-          name: four-barg-ultimate-debug-apk
+          name: FOUR-BARG-ULTIMATE-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
