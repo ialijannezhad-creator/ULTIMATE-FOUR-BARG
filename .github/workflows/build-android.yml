@@ -1,0 +1,54 @@
+
+name: Build Four Barg Ultimate APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract complete project
+        run: |
+          unzip -o FOUR_BARG_ULTIMATE_ANDROID_READY.zip -d /tmp/fourbarg
+          cp -a /tmp/fourbarg/four_barg_android/. .
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Generate icons
+        run: npx capacitor-assets generate --android
+
+      - name: Build APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: four-barg-ultimate-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
